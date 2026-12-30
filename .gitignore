@@ -1,0 +1,39 @@
+# Third-party local dependencies (e.g. godot-cpp)
+third_party/
+
+# Build outputs
+build/
+*/build/
+out/
+*/out/
+bin/debug/
+bin/release/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.dylib
+*.pdb
+*.ilk
+*.exp
+
+# Godot generated files
+.godot/
+*/.godot/
+.import/
+*/.import/
+export_credentials.cfg
+*/export_credentials.cfg
+
+# Keep GDExtension manifests tracked
+!*.gdextension
+!*/bin/*.gdextension
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+{
+  "map_name": "test_arena",
+  "map_version": 1,
+  "role": "server",
+  "collision_checksum": "801a57cc352ee50653fedaf202cc9a614046cff6da990b5f9df18fc200682ec3",
+  "collision_checksum_u64_hex": "801a57cc352ee506",
+  "collider_count": 9,
+  "objective_count": 2,
+  "trigger_count": 1,
+  "spawn_count": 6
+}

@@ -1,0 +1,183 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-core-test",
+      "displayName": "Server Core Test (Linux Ninja, offline)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-core-test",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EOD_BUILD_GDEXTENSION": "OFF",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "linux-debug",
+      "displayName": "Server GDExtension Debug (Linux Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EOD_BUILD_GDEXTENSION": "ON",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Server GDExtension Release (Linux Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-release",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "EOD_BUILD_GDEXTENSION": "ON",
+        "EOD_BUILD_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "windows-core-test",
+      "displayName": "Server Core Test (Windows MSVC, offline)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows-core-test",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "EOD_BUILD_GDEXTENSION": "OFF",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-debug",
+      "displayName": "Server GDExtension Debug (Windows MSVC)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows-debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "EOD_BUILD_GDEXTENSION": "ON",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-release",
+      "displayName": "Server GDExtension Release (Windows MSVC)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows-release",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "EOD_BUILD_GDEXTENSION": "ON",
+        "EOD_BUILD_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "macos-core-test",
+      "displayName": "Server Core Test (macOS Clang Ninja, offline)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/macos-core-test",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EOD_BUILD_GDEXTENSION": "OFF",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "Server GDExtension Debug (macOS Clang Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/macos-debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EOD_BUILD_GDEXTENSION": "ON",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "Server GDExtension Release (macOS Clang Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/macos-release",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "EOD_BUILD_GDEXTENSION": "ON",
+        "EOD_BUILD_TESTS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux-core-test", "configurePreset": "linux-core-test" },
+    { "name": "linux-debug", "configurePreset": "linux-debug" },
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "windows-core-test", "configurePreset": "windows-core-test", "configuration": "Debug" },
+    { "name": "windows-debug", "configurePreset": "windows-debug", "configuration": "Debug" },
+    { "name": "windows-release", "configurePreset": "windows-release", "configuration": "Release" },
+    { "name": "macos-core-test", "configurePreset": "macos-core-test" },
+    { "name": "macos-debug", "configurePreset": "macos-debug" },
+    { "name": "macos-release", "configurePreset": "macos-release" }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-core-test",
+      "configurePreset": "linux-core-test",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "windows-core-test",
+      "configurePreset": "windows-core-test",
+      "configuration": "Debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "macos-core-test",
+      "configurePreset": "macos-core-test",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

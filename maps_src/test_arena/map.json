@@ -1,0 +1,217 @@
+{
+  "map_name": "test_arena",
+  "map_version": 1,
+  "colliders": [
+    {
+      "name": "Floor",
+      "shape": "box",
+      "position": [0.0, -0.5, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [60.0, 1.0, 60.0],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "concrete",
+      "client_material": "res://assets/materials/concrete_tactical.tres",
+      "occluder": false
+    },
+    {
+      "name": "WallNorth",
+      "shape": "box",
+      "position": [0.0, 2.5, -30.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [60.0, 5.0, 1.0],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "concrete",
+      "client_material": "res://assets/materials/concrete_tactical.tres",
+      "occluder": false
+    },
+    {
+      "name": "WallSouth",
+      "shape": "box",
+      "position": [0.0, 2.5, 30.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [60.0, 5.0, 1.0],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "concrete",
+      "client_material": "res://assets/materials/concrete_tactical.tres",
+      "occluder": false
+    },
+    {
+      "name": "WallEast",
+      "shape": "box",
+      "position": [30.0, 2.5, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [1.0, 5.0, 60.0],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "concrete",
+      "client_material": "res://assets/materials/concrete_tactical.tres",
+      "occluder": false
+    },
+    {
+      "name": "WallWest",
+      "shape": "box",
+      "position": [-30.0, 2.5, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [1.0, 5.0, 60.0],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "concrete",
+      "client_material": "res://assets/materials/concrete_tactical.tres",
+      "occluder": false
+    },
+    {
+      "name": "CoverCenter",
+      "shape": "box",
+      "position": [0.0, 1.1, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [6.0, 2.2, 1.5],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "concrete",
+      "client_material": "res://assets/materials/cover_steel.tres",
+      "occluder": true
+    },
+    {
+      "name": "CoverLeft",
+      "shape": "box",
+      "position": [-10.0, 0.7, -6.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [2.5, 1.4, 4.5],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "sheet_metal",
+      "client_material": "res://assets/materials/cover_steel.tres",
+      "occluder": false
+    },
+    {
+      "name": "CoverRight",
+      "shape": "box",
+      "position": [10.0, 0.7, 6.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [2.5, 1.4, 4.5],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "sheet_metal",
+      "client_material": "res://assets/materials/cover_steel.tres",
+      "occluder": false
+    },
+    {
+      "name": "CoverWoodPanel",
+      "shape": "box",
+      "position": [0.0, 1.0, 8.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "size": [4.0, 2.0, 0.16],
+      "collision_layer": 1,
+      "collision_mask": 0,
+      "surface_material": "wood",
+      "client_material": "res://assets/materials/cover_wood.tres",
+      "occluder": false
+    }
+  ],
+  "spawns": [
+    { "team": "attackers", "name": "SpawnA1", "position": [-4.0, 0.0, 22.0], "rotation_y_deg": 0.0 },
+    { "team": "attackers", "name": "SpawnA2", "position": [0.0, 0.0, 22.0], "rotation_y_deg": 0.0 },
+    { "team": "attackers", "name": "SpawnA3", "position": [4.0, 0.0, 22.0], "rotation_y_deg": 0.0 },
+    { "team": "defenders", "name": "SpawnD1", "position": [-4.0, 0.0, -22.0], "rotation_y_deg": 180.0 },
+    { "team": "defenders", "name": "SpawnD2", "position": [0.0, 0.0, -22.0], "rotation_y_deg": 180.0 },
+    { "team": "defenders", "name": "SpawnD3", "position": [4.0, 0.0, -22.0], "rotation_y_deg": 180.0 }
+  ],
+  "objectives": [
+    {
+      "name": "ObjectiveZoneA",
+      "objective_id": "site_a",
+      "shape": "box",
+      "position": [-12.0, 1.5, -14.0],
+      "size": [6.0, 3.0, 6.0],
+      "collision_layer": 32,
+      "collision_mask": 2
+    },
+    {
+      "name": "ObjectiveZoneB",
+      "objective_id": "site_b",
+      "shape": "box",
+      "position": [12.0, 1.5, 14.0],
+      "size": [6.0, 3.0, 6.0],
+      "collision_layer": 32,
+      "collision_mask": 2
+    }
+  ],
+  "triggers": [
+    {
+      "name": "OutOfBoundsTrigger",
+      "trigger_type": "kill_zone",
+      "shape": "box",
+      "position": [0.0, -10.0, 0.0],
+      "size": [120.0, 4.0, 120.0],
+      "collision_layer": 32,
+      "collision_mask": 2
+    }
+  ],
+  "navmesh": {
+    "vertices": [
+      [-29.0, 0.05, -29.0],
+      [-29.0, 0.05, 29.0],
+      [29.0, 0.05, 29.0],
+      [29.0, 0.05, -29.0]
+    ],
+    "polygons": [
+      [0, 1, 2],
+      [0, 2, 3]
+    ],
+    "agent_height": 1.8,
+    "agent_radius": 0.4,
+    "agent_max_climb": 0.35,
+    "agent_max_slope": 46.0
+  },
+  "visual": {
+    "skybox": {
+      "sky_top_color": [0.28, 0.39, 0.56, 1.0],
+      "sky_horizon_color": [0.68, 0.72, 0.76, 1.0],
+      "ground_bottom_color": [0.18, 0.19, 0.21, 1.0]
+    },
+    "environment": {
+      "tonemap_mode": 3,
+      "tonemap_exposure": 1.0,
+      "ssao_enabled": true,
+      "ssao_radius": 1.2,
+      "ssao_intensity": 1.4,
+      "glow_enabled": true,
+      "glow_intensity": 0.35,
+      "fog_enabled": true,
+      "fog_light_color": [0.72, 0.75, 0.79, 1.0],
+      "fog_density": 0.0045,
+      "volumetric_fog_enabled": true,
+      "volumetric_fog_density": 0.006,
+      "volumetric_fog_albedo": [0.82, 0.84, 0.86, 1.0]
+    },
+    "sun": {
+      "position": [0.0, 20.0, 0.0],
+      "basis": [
+        0.866025, -0.353553, 0.353553,
+        0.0, 0.707107, 0.707107,
+        -0.5, -0.612372, 0.612372
+      ],
+      "shadow_enabled": true,
+      "directional_shadow_mode": 2,
+      "directional_shadow_max_distance": 120.0
+    },
+    "lightmap_gi": {
+      "enabled": true,
+      "quality": 2,
+      "interior": false,
+      "bounces": 3
+    },
+    "reflection_probes": [
+      {
+        "name": "ReflectionProbeCenter",
+        "position": [0.0, 4.0, 0.0],
+        "size": [64.0, 12.0, 64.0],
+        "intensity": 0.85,
+        "box_projection": true
+      }
+    ]
+  }
+}

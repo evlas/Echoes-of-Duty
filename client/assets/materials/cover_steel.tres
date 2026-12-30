@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+albedo_color = Color(0.24, 0.27, 0.30, 1)
+metallic = 0.65
+roughness = 0.42
+uv1_scale = Vector3(0.75, 0.75, 0.75)
+uv1_triplanar = true

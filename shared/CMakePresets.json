@@ -1,0 +1,92 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "core-test",
+      "displayName": "Shared Core Test (Linux/macOS Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/core-test",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EOD_BUILD_GDEXTENSION": "OFF",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-core-test",
+      "displayName": "Shared Core Test (Windows MSVC)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows-core-test",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "EOD_BUILD_GDEXTENSION": "OFF",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "macos-core-test",
+      "displayName": "Shared Core Test (macOS Clang Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/macos-core-test",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EOD_BUILD_GDEXTENSION": "OFF",
+        "EOD_BUILD_TESTS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "core-test",
+      "configurePreset": "core-test"
+    },
+    {
+      "name": "windows-core-test",
+      "configurePreset": "windows-core-test",
+      "configuration": "Debug"
+    },
+    {
+      "name": "macos-core-test",
+      "configurePreset": "macos-core-test"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "core-test",
+      "configurePreset": "core-test",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-core-test",
+      "configurePreset": "windows-core-test",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-core-test",
+      "configurePreset": "macos-core-test",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

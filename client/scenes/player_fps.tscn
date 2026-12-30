@@ -1,0 +1,118 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/fps_character_controller.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/fps_camera_viewmodel.gd" id="2_cam_vm"]
+[ext_resource type="Script" path="res://scripts/viewmodel_audio_driver.gd" id="3_audio"]
+[ext_resource type="Script" path="res://scripts/hitbox_rig.gd" id="4_hitboxes"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.34
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_receiver"]
+albedo_color = Color(0.16, 0.17, 0.19, 1)
+metallic = 0.78
+roughness = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_accent"]
+albedo_color = Color(0.28, 0.25, 0.21, 1)
+metallic = 0.2
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_receiver"]
+material = SubResource("StandardMaterial3D_receiver")
+size = Vector3(0.065, 0.095, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_barrel"]
+material = SubResource("StandardMaterial3D_receiver")
+size = Vector3(0.028, 0.028, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_optic"]
+material = SubResource("StandardMaterial3D_accent")
+size = Vector3(0.042, 0.042, 0.09)
+
+[node name="PlayerFPS" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 3
+floor_max_angle = 0.802851
+script = ExtResource("1_ctrl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="VisualPivot" type="Node3D" parent="."]
+
+[node name="CameraRig" type="Node3D" parent="VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+
+[node name="CameraHeadPivot" type="Node3D" parent="VisualPivot/CameraRig"]
+
+[node name="WorldCamera" type="Camera3D" parent="VisualPivot/CameraRig/CameraHeadPivot"]
+cull_mask = 1048567
+current = true
+fov = 95.0
+near = 0.05
+far = 1000.0
+
+[node name="ViewmodelRoot" type="Node3D" parent="VisualPivot/CameraRig/CameraHeadPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, -0.2, -0.44)
+
+[node name="ReceiverMesh" type="MeshInstance3D" parent="VisualPivot/CameraRig/CameraHeadPivot/ViewmodelRoot"]
+layers = 8
+cast_shadow = 0
+mesh = SubResource("BoxMesh_receiver")
+
+[node name="BarrelMesh" type="MeshInstance3D" parent="VisualPivot/CameraRig/CameraHeadPivot/ViewmodelRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -0.32)
+layers = 8
+cast_shadow = 0
+mesh = SubResource("BoxMesh_barrel")
+
+[node name="OpticMesh" type="MeshInstance3D" parent="VisualPivot/CameraRig/CameraHeadPivot/ViewmodelRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.072, 0.02)
+layers = 8
+cast_shadow = 0
+mesh = SubResource("BoxMesh_optic")
+
+[node name="ViewmodelLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="ViewmodelViewportContainer" type="SubViewportContainer" parent="ViewmodelLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="ViewmodelSubViewport" type="SubViewport" parent="ViewmodelLayer/ViewmodelViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 4
+
+[node name="ViewmodelCamera" type="Camera3D" parent="ViewmodelLayer/ViewmodelViewportContainer/ViewmodelSubViewport"]
+cull_mask = 8
+current = true
+fov = 70.0
+near = 0.01
+far = 10.0
+
+[node name="FpsCameraViewmodel" type="Node" parent="."]
+script = ExtResource("2_cam_vm")
+controller_path = NodePath("..")
+visual_pivot_path = NodePath("../VisualPivot")
+camera_rig_path = NodePath("../VisualPivot/CameraRig")
+camera_head_pivot_path = NodePath("../VisualPivot/CameraRig/CameraHeadPivot")
+world_camera_path = NodePath("../VisualPivot/CameraRig/CameraHeadPivot/WorldCamera")
+viewmodel_root_path = NodePath("../VisualPivot/CameraRig/CameraHeadPivot/ViewmodelRoot")
+viewmodel_subviewport_path = NodePath("../ViewmodelLayer/ViewmodelViewportContainer/ViewmodelSubViewport")
+viewmodel_camera_path = NodePath("../ViewmodelLayer/ViewmodelViewportContainer/ViewmodelSubViewport/ViewmodelCamera")
+
+[node name="ViewmodelAudioDriver" type="Node" parent="."]
+script = ExtResource("3_audio")
+controller_path = NodePath("..")
+
+[node name="HitboxRig" type="Node3D" parent="."]
+script = ExtResource("4_hitboxes")

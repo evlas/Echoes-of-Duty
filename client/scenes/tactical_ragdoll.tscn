@@ -1,0 +1,187 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/ragdoll_controller.gd" id="1_ragdoll"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.26, 0.30, 0.27, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleShape3D" id="Cap_pelvis"]
+radius = 0.17
+height = 0.36
+
+[sub_resource type="CapsuleMesh" id="Mesh_pelvis"]
+material = SubResource("StandardMaterial3D_body")
+radius = 0.17
+height = 0.36
+
+[sub_resource type="CapsuleShape3D" id="Cap_torso"]
+radius = 0.19
+height = 0.52
+
+[sub_resource type="CapsuleMesh" id="Mesh_torso"]
+material = SubResource("StandardMaterial3D_body")
+radius = 0.19
+height = 0.52
+
+[sub_resource type="SphereShape3D" id="Sph_head"]
+radius = 0.125
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+material = SubResource("StandardMaterial3D_body")
+radius = 0.125
+height = 0.25
+
+[sub_resource type="CapsuleShape3D" id="Cap_arm"]
+radius = 0.075
+height = 0.56
+
+[sub_resource type="CapsuleMesh" id="Mesh_arm"]
+material = SubResource("StandardMaterial3D_body")
+radius = 0.075
+height = 0.56
+
+[sub_resource type="CapsuleShape3D" id="Cap_leg"]
+radius = 0.095
+height = 0.78
+
+[sub_resource type="CapsuleMesh" id="Mesh_leg"]
+material = SubResource("StandardMaterial3D_body")
+radius = 0.095
+height = 0.78
+
+[node name="TacticalRagdoll" type="Node3D"]
+script = ExtResource("1_ragdoll")
+
+[node name="Pelvis" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 16.0
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="Pelvis"]
+shape = SubResource("Cap_pelvis")
+
+[node name="Mesh" type="MeshInstance3D" parent="Pelvis"]
+mesh = SubResource("Mesh_pelvis")
+
+[node name="Torso" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 24.0
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="Torso"]
+shape = SubResource("Cap_torso")
+
+[node name="Mesh" type="MeshInstance3D" parent="Torso"]
+mesh = SubResource("Mesh_torso")
+
+[node name="Head" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 5.0
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="Head"]
+shape = SubResource("Sph_head")
+
+[node name="Mesh" type="MeshInstance3D" parent="Head"]
+mesh = SubResource("Mesh_head")
+
+[node name="LeftArm" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.22, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 4.5
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="LeftArm"]
+shape = SubResource("Cap_arm")
+
+[node name="Mesh" type="MeshInstance3D" parent="LeftArm"]
+mesh = SubResource("Mesh_arm")
+
+[node name="RightArm" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.22, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 4.5
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="RightArm"]
+shape = SubResource("Cap_arm")
+
+[node name="Mesh" type="MeshInstance3D" parent="RightArm"]
+mesh = SubResource("Mesh_arm")
+
+[node name="LeftLeg" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.46, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 11.0
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="LeftLeg"]
+shape = SubResource("Cap_leg")
+
+[node name="Mesh" type="MeshInstance3D" parent="LeftLeg"]
+mesh = SubResource("Mesh_leg")
+
+[node name="RightLeg" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.46, 0)
+collision_layer = 0
+collision_mask = 1
+mass = 11.0
+freeze = true
+
+[node name="Col" type="CollisionShape3D" parent="RightLeg"]
+shape = SubResource("Cap_leg")
+
+[node name="Mesh" type="MeshInstance3D" parent="RightLeg"]
+mesh = SubResource("Mesh_leg")
+
+[node name="JointSpine" type="ConeTwistJoint3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0)
+node_a = NodePath("../Pelvis")
+node_b = NodePath("../Torso")
+swing_span = 0.785398
+twist_span = 0.523599
+
+[node name="JointNeck" type="ConeTwistJoint3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+node_a = NodePath("../Torso")
+node_b = NodePath("../Head")
+swing_span = 0.698132
+twist_span = 0.785398
+
+[node name="JointLeftShoulder" type="ConeTwistJoint3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.44, 0)
+node_a = NodePath("../Torso")
+node_b = NodePath("../LeftArm")
+swing_span = 1.22173
+twist_span = 0.785398
+
+[node name="JointRightShoulder" type="ConeTwistJoint3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.44, 0)
+node_a = NodePath("../Torso")
+node_b = NodePath("../RightArm")
+swing_span = 1.22173
+twist_span = 0.785398
+
+[node name="JointLeftHip" type="ConeTwistJoint3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.84, 0)
+node_a = NodePath("../Pelvis")
+node_b = NodePath("../LeftLeg")
+swing_span = 1.0472
+twist_span = 0.349066
+
+[node name="JointRightHip" type="ConeTwistJoint3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.84, 0)
+node_a = NodePath("../Pelvis")
+node_b = NodePath("../RightLeg")
+swing_span = 1.0472
+twist_span = 0.349066

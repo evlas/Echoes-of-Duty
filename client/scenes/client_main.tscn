@@ -1,0 +1,38 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/client_main.gd" id="1_client"]
+[ext_resource type="PackedScene" path="res://maps/test_arena/test_arena_visual.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/player_fps.tscn" id="3_player"]
+[ext_resource type="Script" path="res://scripts/ballistic_vfx_pool.gd" id="4_vfx"]
+[ext_resource type="Script" path="res://scripts/client_ballistics.gd" id="5_ballistics"]
+[ext_resource type="PackedScene" path="res://scenes/combat_hud.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/net_client.gd" id="7_net"]
+[ext_resource type="Script" path="res://scripts/positional_audio_system.gd" id="8_audio"]
+[ext_resource type="Script" path="res://scripts/profiling_overlay.gd" id="9_prof"]
+
+[node name="ClientMain" type="Node"]
+script = ExtResource("1_client")
+
+[node name="ArenaVisual" parent="." instance=ExtResource("2_arena")]
+
+[node name="PositionalAudioSystem" type="Node3D" parent="."]
+script = ExtResource("8_audio")
+
+[node name="BallisticVfxPool" type="Node3D" parent="."]
+script = ExtResource("4_vfx")
+
+[node name="ClientBallistics" type="Node3D" parent="."]
+script = ExtResource("5_ballistics")
+vfx_pool_path = NodePath("../BallisticVfxPool")
+
+[node name="PlayerFPS" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+
+[node name="NetClient" type="Node" parent="."]
+script = ExtResource("7_net")
+controller_path = NodePath("../PlayerFPS")
+
+[node name="CombatHUD" parent="." instance=ExtResource("6_hud")]
+
+[node name="ProfilingOverlay" type="CanvasLayer" parent="."]
+script = ExtResource("9_prof")

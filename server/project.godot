@@ -1,0 +1,45 @@
+; Engine configuration file.
+; Echoes of Duty — Dedicated Headless Server (Godot 4.8 + Jolt Physics)
+
+config_version=5
+
+[application]
+
+config/name="Echoes of Duty - Dedicated Server"
+config/version="0.1.0"
+run/main_scene="res://scenes/server_main.tscn"
+config/features=PackedStringArray("4.8")
+run/max_fps=60
+run/low_processor_mode=false
+
+[audio]
+
+driver/driver="Dummy"
+
+[display]
+
+display_server/driver="headless"
+window/vsync/vsync_mode=0
+
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="PlayerBody"
+3d_physics/layer_3="Hitboxes"
+3d_physics/layer_4="Viewmodel"
+3d_physics/layer_5="Projectiles"
+3d_physics/layer_6="Triggers"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=8
+common/physics_interpolation=false
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=9.8
+3d/default_gravity_vector=Vector3(0, -1, 0)
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+textures/default_filters/anisotropic_filtering_level=0
