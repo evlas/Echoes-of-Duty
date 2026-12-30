@@ -131,6 +131,10 @@ public:
   encode_synthetic_entity_state(const godot::Dictionary &state);
   static godot::Dictionary
   decode_synthetic_entity_state(const godot::PackedByteArray &bytes);
+
+  static godot::Dictionary
+  apply_gunsmith_loadout_gd(const godot::Ref<WeaponData> &weapon,
+                            const godot::Dictionary &loadout);
 };
 
 } // namespace eod

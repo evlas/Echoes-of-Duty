@@ -104,13 +104,16 @@ size = Vector3(6, 3, 6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_objectivezoneb"]
 size = Vector3(6, 3, 6)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_objectivezonec"]
+size = Vector3(6, 3, 6)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_outofboundstrigger"]
 size = Vector3(120, 4, 120)
 
 [node name="TestArenaVisual" type="Node3D"]
 metadata/map_name = "test_arena"
-metadata/map_version = 1
-metadata/collision_checksum = "801a57cc352ee50653fedaf202cc9a614046cff6da990b5f9df18fc200682ec3"
+metadata/map_version = 2
+metadata/collision_checksum = "7f250c540bc097950a9e561a961216a6c65bd56d2eb86641b2ce999b34c1ddc5"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_tactical")
@@ -262,6 +265,15 @@ metadata/objective_id = "site_b"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Objectives/ObjectiveZoneB"]
 shape = SubResource("BoxShape3D_objectivezoneb")
+
+[node name="ObjectiveZoneC" type="Area3D" parent="Objectives"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -4.5)
+collision_layer = 32
+collision_mask = 2
+metadata/objective_id = "site_c"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Objectives/ObjectiveZoneC"]
+shape = SubResource("BoxShape3D_objectivezonec")
 
 [node name="Triggers" type="Node3D" parent="."]
 

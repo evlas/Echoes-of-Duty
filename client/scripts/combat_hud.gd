@@ -15,8 +15,14 @@ var _hitmarker_flags: int = 0
 
 var _damage_indicators: Array[Dictionary] = []
 var _suppression_alpha: float = 0.0
-var _hp: float = 100.0
-var _armor: float = 100.0
+var _hp: float = 150.0
+var _max_hp: float = 150.0
+var _armor: float = 0.0
+var _local_pos: Vector3 = Vector3.ZERO
+var _local_yaw: float = 0.0
+var _mp_state: Dictionary = {}
+var _gunsmith_label: String = "GUNSMITH: STANDARD"
+var _jam_phase: float = 0.0
 var _error_banner: Label
 var _error_message: String = ""
 var _error_timer: float = 0.0
@@ -107,9 +113,20 @@ func show_damage_direction(camera_basis: Basis, incoming_hit_dir_world: Vector3,
 
 	_suppression_alpha = clampf(_suppression_alpha + clampf(damage_amount / 60.0, 0.2, 0.65), 0.0, 0.85)
 
-func set_vitals(hp: float, armor: float) -> void:
-	_hp = clampf(hp, 0.0, 100.0)
+func set_vitals(hp: float, armor: float, max_hp: float = 150.0) -> void:
+	_max_hp = maxf(1.0, max_hp)
+	_hp = clampf(hp, 0.0, _max_hp)
 	_armor = clampf(armor, 0.0, 100.0)
+
+func set_local_transform(pos: Vector3, yaw_rad: float) -> void:
+	_local_pos = pos
+	_local_yaw = yaw_rad
+
+func set_mp_match_state(state: Dictionary) -> void:
+	_mp_state = state
+
+func set_gunsmith_label(text: String) -> void:
+	_gunsmith_label = text
 
 func set_suppression(amount: float) -> void:
 	_suppression_alpha = clampf(maxf(_suppression_alpha, amount), 0.0, 0.9)
@@ -129,6 +146,7 @@ func _process(delta: float) -> void:
 		if _error_timer <= 0.0 and _error_banner:
 			_error_banner.visible = false
 
+	_jam_phase += delta * 18.0
 	if _overlay:
 		_overlay.queue_redraw()
 
@@ -176,11 +194,124 @@ func _on_draw_overlay() -> void:
 		var pts := PackedVector2Array([tip, left, right])
 		_overlay.draw_colored_polygon(pts, Color(0.95, 0.14, 0.14, a * 0.9))
 
-	# 5. Compact bottom-left HP & Armor bars
+	# 5. Compact bottom-left HP (150 HP BOCW) & Armor bars
 	var bx := 28.0
-	var by := size.y - 54.0
-	var bw := 190.0
-	_overlay.draw_rect(Rect2(bx, by, bw, 10.0), Color(0.05, 0.06, 0.07, 0.65), true)
-	_overlay.draw_rect(Rect2(bx, by, bw * (_hp / 100.0), 10.0), Color(0.24, 0.85, 0.45, 0.9), true)
-	_overlay.draw_rect(Rect2(bx, by + 14.0, bw, 7.0), Color(0.05, 0.06, 0.07, 0.65), true)
-	_overlay.draw_rect(Rect2(bx, by + 14.0, bw * (_armor / 100.0), 7.0), Color(0.28, 0.68, 0.98, 0.9), true)
+	var by := size.y - 58.0
+	var bw := 210.0
+	_overlay.draw_rect(Rect2(bx, by, bw, 12.0), Color(0.05, 0.06, 0.07, 0.70), true)
+	_overlay.draw_rect(Rect2(bx, by, bw * (_hp / maxf(1.0, _max_hp)), 12.0), Color(0.24, 0.85, 0.45, 0.92), true)
+	if _armor > 0.1:
+		_overlay.draw_rect(Rect2(bx, by + 16.0, bw, 6.0), Color(0.05, 0.06, 0.07, 0.65), true)
+		_overlay.draw_rect(Rect2(bx, by + 16.0, bw * (_armor / 100.0), 6.0), Color(0.28, 0.68, 0.98, 0.9), true)
+	var font := ThemeDB.fallback_font
+	if font:
+		_overlay.draw_string(font, Vector2(bx, by - 5.0), "HP %d / %d" % [int(round(_hp)), int(round(_max_hp))], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.96, 1.0, 0.92))
+		_overlay.draw_string(font, Vector2(bx, by + 36.0), _gunsmith_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.82, 0.88, 0.96, 0.85))
+
+	# 6. BOCW Tactical Mini-Map (top-left) + Scoreboard (top-center) + Scorestreaks (bottom-right)
+	_draw_minimap(font)
+	if not _mp_state.is_empty():
+		_draw_scoreboard(size, font)
+		_draw_scorestreaks(size, font)
+
+func _draw_minimap(font: Font) -> void:
+	var map_rect := Rect2(20.0, 20.0, 156.0, 156.0)
+	var map_center := map_rect.position + map_rect.size * 0.5
+	var half := map_rect.size.x * 0.5
+	var range_m := 34.0
+	var scale := (half - 8.0) / range_m
+
+	_overlay.draw_rect(map_rect, Color(0.04, 0.06, 0.09, 0.78), true)
+	_overlay.draw_rect(map_rect, Color(0.45, 0.55, 0.68, 0.65), false, 1.5)
+
+	if bool(_mp_state.get("minimap_jammed", false)):
+		for i in 10:
+			var y := map_rect.position.y + fposmod(_jam_phase * 23.0 + float(i) * 19.0, map_rect.size.y)
+			_overlay.draw_line(Vector2(map_rect.position.x + 2.0, y), Vector2(map_rect.position.x + map_rect.size.x - 2.0, y), Color(0.88, 0.92, 0.96, 0.25), 2.0)
+		if font:
+			_overlay.draw_string(font, Vector2(map_center.x - 36.0, map_center.y + 5.0), "JAMMED", HORIZONTAL_ALIGNMENT_CENTER, -1, 14, Color(1.0, 0.30, 0.25, 0.95))
+		return
+
+	# Subtle tactical crosshairs
+	_overlay.draw_line(Vector2(map_center.x, map_rect.position.y), Vector2(map_center.x, map_rect.position.y + map_rect.size.y), Color(0.5, 0.6, 0.7, 0.14), 1.0)
+	_overlay.draw_line(Vector2(map_rect.position.x, map_center.y), Vector2(map_rect.position.x + map_rect.size.x, map_center.y), Color(0.5, 0.6, 0.7, 0.14), 1.0)
+
+	var rot := _local_yaw
+	var to_map := func(world_p: Vector3) -> Vector2:
+		var rel := Vector2(world_p.x - _local_pos.x, world_p.z - _local_pos.z)
+		var c := cos(rot)
+		var s := sin(rot)
+		var rx := rel.x * c - rel.y * s
+		var rz := rel.x * s + rel.y * c
+		return map_center + Vector2(clampf(rx * scale, -(half - 8.0), half - 8.0), clampf(rz * scale, -(half - 8.0), half - 8.0))
+
+	# Objectives A / B / C
+	var my_team: int = int(_mp_state.get("team", 1))
+	for obj in _mp_state.get("objectives", []):
+		if not bool(obj.get("active", true)):
+			continue
+		var mp: Vector2 = to_map.call(obj["pos"])
+		var owner: int = int(obj.get("owner", 0))
+		var contested: bool = bool(obj.get("contested", false))
+		var ocol := Color(0.95, 0.72, 0.15, 0.95) if contested else (Color(0.25, 0.65, 1.0, 0.95) if owner == my_team else (Color(0.95, 0.28, 0.24, 0.95) if owner != 0 else Color(0.88, 0.90, 0.94, 0.85)))
+		_overlay.draw_circle(mp, 8.0, Color(0.05, 0.06, 0.08, 0.85))
+		_overlay.draw_arc(mp, 8.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(float(obj.get("progress", 0.0)), 0.05, 1.0), 16, ocol, 2.0, true)
+		if font:
+			_overlay.draw_string(font, mp + Vector2(-4.0, 4.0), str(obj.get("label", "?")), HORIZONTAL_ALIGNMENT_CENTER, -1, 11, ocol)
+
+	# Blips (friendly = blue, enemy gunfire ping / spy plane = red)
+	for blip in _mp_state.get("blips", []):
+		var bp: Vector2 = to_map.call(blip["pos"])
+		var is_friendly := bool(blip.get("friendly", false))
+		var bcol := Color(0.28, 0.72, 1.0, 0.95) if is_friendly else Color(1.0, 0.24, 0.22, 0.95)
+		_overlay.draw_circle(bp, 4.0 if bool(blip.get("ping", false)) else 3.5, bcol)
+
+	# Local player arrow pointing up at center
+	var arrow := PackedVector2Array([
+		map_center + Vector2(0.0, -7.0),
+		map_center + Vector2(-5.0, 5.0),
+		map_center + Vector2(5.0, 5.0),
+	])
+	_overlay.draw_colored_polygon(arrow, Color(0.98, 0.94, 0.45, 0.98))
+
+func _draw_scoreboard(size: Vector2, font: Font) -> void:
+	if not font:
+		return
+	var cx := size.x * 0.5
+	var mode_lbl := str(_mp_state.get("mode", "DOMINATION"))
+	var a_score := int(_mp_state.get("alpha_score", 0))
+	var b_score := int(_mp_state.get("bravo_score", 0))
+	var limit := maxi(1, int(_mp_state.get("score_limit", 200)))
+	var t_left := maxi(0, int(_mp_state.get("time_left", 600.0)))
+	var mins := t_left / 60
+	var secs := t_left % 60
+
+	_overlay.draw_rect(Rect2(cx - 170.0, 14.0, 340.0, 44.0), Color(0.04, 0.05, 0.08, 0.78), true)
+	_overlay.draw_rect(Rect2(cx - 160.0, 42.0, 140.0 * clampf(float(a_score) / float(limit), 0.0, 1.0), 6.0), Color(0.24, 0.65, 1.0, 0.95), true)
+	_overlay.draw_rect(Rect2(cx + 20.0, 42.0, 140.0 * clampf(float(b_score) / float(limit), 0.0, 1.0), 6.0), Color(0.95, 0.28, 0.24, 0.95), true)
+	_overlay.draw_string(font, Vector2(cx - 155.0, 34.0), "ALPHA %d" % a_score, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.45, 0.78, 1.0, 0.98))
+	_overlay.draw_string(font, Vector2(cx - 32.0, 33.0), "%02d:%02d" % [mins, secs], HORIZONTAL_ALIGNMENT_CENTER, -1, 13, Color(0.95, 0.97, 1.0, 0.95))
+	_overlay.draw_string(font, Vector2(cx + 80.0, 34.0), "%d BRAVO" % b_score, HORIZONTAL_ALIGNMENT_RIGHT, -1, 14, Color(1.0, 0.42, 0.38, 0.98))
+	_overlay.draw_string(font, Vector2(cx - 46.0, 72.0), mode_lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 11, Color(0.85, 0.90, 0.98, 0.85))
+
+func _draw_scorestreaks(size: Vector2, font: Font) -> void:
+	if not font:
+		return
+	var names := ["SPY PLANE", "COUNTER-SPY", "ARTILLERY"]
+	var score := int(_mp_state.get("score", 0))
+	var unlocks: Array = _mp_state.get("streak_unlocks", [1000, 1200, 2400])
+	var cds: Array = _mp_state.get("streak_cooldowns", [0.0, 0.0, 0.0])
+
+	var bx := size.x - 210.0
+	var by := size.y - 120.0
+	_overlay.draw_string(font, Vector2(bx, by - 8.0), "SCORE: %d" % score, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.85, 0.35, 0.96))
+	for i in 3:
+		var ry := by + float(i) * 28.0
+		var need := int(unlocks[i]) if i < unlocks.size() else 1000
+		var cd := float(cds[i]) if i < cds.size() else 0.0
+		var ready := score >= need and cd <= 0.0
+		var col := Color(0.98, 0.82, 0.25, 0.95) if ready else Color(0.75, 0.80, 0.88, 0.72)
+		var bg_col := Color(0.28, 0.22, 0.06, 0.82) if ready else Color(0.04, 0.05, 0.08, 0.70)
+		_overlay.draw_rect(Rect2(bx, ry, 186.0, 22.0), bg_col, true)
+		var status := "READY" if ready else ("CD %ds" % int(ceil(cd)) if cd > 0.0 else "%d" % need)
+		_overlay.draw_string(font, Vector2(bx + 8.0, ry + 15.0), "[%d] %s  %s" % [i + 1, names[i], status], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)

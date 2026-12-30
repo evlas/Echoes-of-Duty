@@ -172,6 +172,25 @@ func get_ping_ms() -> float:
 func get_jitter_ms() -> float:
 	return _jitter_ms
 
+func send_gunsmith_loadout(loadout: Dictionary) -> void:
+	if not is_connected_to_server():
+		return
+	get_parent().rpc_id(
+		1,
+		"submit_gunsmith_loadout",
+		int(loadout.get("weapon_id", 1)),
+		int(loadout.get("optic", 0)),
+		int(loadout.get("muzzle", 0)),
+		int(loadout.get("barrel", 0)),
+		int(loadout.get("underbarrel", 0)),
+		int(loadout.get("magazine", 0))
+	)
+
+func request_scorestreak(slot: int, target_pos: Vector3) -> void:
+	if not is_connected_to_server():
+		return
+	get_parent().rpc_id(1, "request_activate_scorestreak", slot, target_pos)
+
 func _on_local_input_simulated(input_frame: Dictionary, env_query: Dictionary, char_state: Dictionary) -> void:
 	# Push into circular buffer.
 	var slot: int

@@ -1,5 +1,6 @@
 #include "bot_ai.hpp"
 #include "lag_compensation.hpp"
+#include "mp_game_mode.hpp"
 #include "room_manager.hpp"
 #include "server_authority.hpp"
 #include "wave_director.hpp"
@@ -376,6 +377,104 @@ int main() {
         }
     }
     check(saw_zombie, "Wave 2 introduces MeleeZombie archetype");
+
+    // --- BOCW Multiplayer: 150 HP, TDM / Domination / Hardpoint, Scorestreaks, Radar ---
+    // 1. TDM: 150 HP + regen after 5s + persistent score across deaths + suppressor radar ping
+    MpMatchManager tdm(MpGameModeType::TeamDeathmatch);
+    tdm.register_player(1u, TeamId::Alpha);
+    tdm.register_player(2u, TeamId::Bravo);
+    check(std::fabs(tdm.get_player(1u)->hp - 150.0f) < 0.01f, "MP player spawns with 150 HP");
+
+    std::unordered_map<std::uint32_t, Vec3> tdm_pos = {{1u, {0.0f, 0.0f, 0.0f}}, {2u, {10.0f, 0.0f, 0.0f}}};
+    tdm.on_player_damaged(1u, 60.0f);
+    check(std::fabs(tdm.get_player(1u)->hp - 90.0f) < 0.01f, "Damage reduces 150 HP pool");
+    tdm.step(4.0f, tdm_pos);
+    check(std::fabs(tdm.get_player(1u)->hp - 90.0f) < 0.01f, "No regen before 5s delay");
+    tdm.step(2.0f, tdm_pos);
+    check(tdm.get_player(1u)->hp > 90.0f, "Health regenerates after 5s delay");
+
+    tdm.on_player_killed(1u, 2u);
+    tdm.on_player_killed(1u, 2u);
+    const std::uint32_t score_before_death = tdm.get_player(1u)->persistent_score;
+    check(score_before_death == 150u, "Killstreak awards escalating score (50 + 100)");
+    check(tdm.team_score(TeamId::Alpha) == 2u, "TDM kills increment team score");
+    tdm.on_player_killed(2u, 1u);
+    check(tdm.get_player(1u)->current_killstreak == 0u, "Death resets killstreak multiplier");
+    check(tdm.get_player(1u)->persistent_score == score_before_death, "BOCW persistent score survives death");
+
+    // Unsuppressed vs suppressed gunfire mini-map ping
+    tdm.on_player_respawned(2u);
+    tdm.on_player_fired(2u, {10.0f, 0.0f, 0.0f});
+    auto radar_loud = tdm.build_minimap_blips_for_team(TeamId::Alpha, tdm_pos);
+    bool saw_enemy_ping = false;
+    for (const auto& b : radar_loud.blips) {
+        if (!b.is_friendly && b.is_gunfire_ping) {
+            saw_enemy_ping = true;
+        }
+    }
+    check(saw_enemy_ping, "Unsuppressed shot creates enemy mini-map ping");
+
+    MpMatchManager stealth_tdm(MpGameModeType::TeamDeathmatch);
+    stealth_tdm.register_player(1u, TeamId::Alpha);
+    stealth_tdm.register_player(2u, TeamId::Bravo);
+    (void)stealth_tdm.set_player_loadout(2u, GunsmithLoadout::make_stealth_preset());
+    stealth_tdm.on_player_fired(2u, {10.0f, 0.0f, 0.0f});
+    check(stealth_tdm.radar_pings().empty(), "Gunsmith suppressor hides gunfire radar ping");
+
+    // 2. Domination: capture in 5s (+200 score), contested stalls capture, scores tick
+    MpMatchManager dom(MpGameModeType::Domination);
+    dom.set_objectives({
+        {"A", {0.0f, 0.0f, 0.0f}, 4.5f},
+        {"B", {20.0f, 0.0f, 0.0f}, 4.5f},
+        {"C", {-20.0f, 0.0f, 0.0f}, 4.5f},
+    });
+    dom.register_player(1u, TeamId::Alpha);
+    dom.register_player(2u, TeamId::Bravo);
+    std::unordered_map<std::uint32_t, Vec3> dom_pos = {{1u, {0.0f, 0.0f, 0.0f}}, {2u, {15.0f, 0.0f, 0.0f}}};
+    dom.step(5.1f, dom_pos);
+    check(dom.objectives()[0].owner == TeamId::Alpha, "Domination Flag A captured by Alpha in 5s");
+    check(dom.get_player(1u)->persistent_score >= 200u, "Flag capture awards +200 persistent score");
+    check(dom.team_score(TeamId::Alpha) >= 1u, "Owned flag ticks Domination team score");
+
+    // Contested check on Flag B
+    dom_pos[1u] = {20.0f, 0.0f, 0.0f};
+    dom_pos[2u] = {21.0f, 0.0f, 0.0f};
+    dom.step(2.0f, dom_pos);
+    check(dom.objectives()[1].contested && dom.objectives()[1].capture_progress == 0.0f, "Contested Domination flag stalls capture");
+
+    // 3. Hardpoint: +1 pt/s & 60s rotation
+    MpMatchManager hp_mode(MpGameModeType::Hardpoint);
+    hp_mode.set_objectives({
+        {"A", {0.0f, 0.0f, 0.0f}, 4.5f},
+        {"B", {20.0f, 0.0f, 0.0f}, 4.5f},
+    });
+    hp_mode.register_player(1u, TeamId::Alpha);
+    std::unordered_map<std::uint32_t, Vec3> hp_pos = {{1u, {0.0f, 0.0f, 0.0f}}};
+    hp_mode.step(3.0f, hp_pos);
+    check(hp_mode.team_score(TeamId::Alpha) == 3u, "Hardpoint awards +1 pt/sec");
+    hp_mode.step(58.0f, hp_pos);
+    check(hp_mode.active_hardpoint_index() == 1u, "Hardpoint rotates after 60s");
+
+    // 4. Persistent Scorestreaks: Spy Plane, Counter-Spy Plane jamming, Artillery AoE
+    MpMatchManager streak_m(MpGameModeType::TeamDeathmatch);
+    streak_m.register_player(1u, TeamId::Alpha);
+    streak_m.register_player(2u, TeamId::Bravo);
+    // Grant enough persistent score via kills to unlock all 3 streaks (>= 2400)
+    for (int i = 0; i < 12; ++i) {
+        streak_m.on_player_killed(1u, 2u);
+    }
+    check(streak_m.can_activate_scorestreak(1u, ScorestreakType::SpyPlane), "Spy Plane unlocked");
+    std::unordered_map<std::uint32_t, Vec3> st_pos = {{1u, {0.0f, 0.0f, 0.0f}}, {2u, {4.0f, 0.0f, 0.0f}}};
+    streak_m.on_player_respawned(2u);
+    (void)streak_m.activate_scorestreak(1u, ScorestreakType::SpyPlane, {0.0f, 0.0f, 0.0f}, st_pos);
+    check(streak_m.build_minimap_blips_for_team(TeamId::Alpha, st_pos).spy_plane_active, "Spy Plane active on Alpha minimap");
+    check(!streak_m.can_activate_scorestreak(1u, ScorestreakType::SpyPlane), "Spy Plane enters cooldown");
+
+    (void)streak_m.activate_scorestreak(1u, ScorestreakType::CounterSpyPlane, {0.0f, 0.0f, 0.0f}, st_pos);
+    check(streak_m.build_minimap_blips_for_team(TeamId::Bravo, st_pos).jammed, "Counter-Spy Plane jams enemy minimap");
+
+    const auto art_hits = streak_m.activate_scorestreak(1u, ScorestreakType::ArtilleryStrike, {3.0f, 0.0f, 0.0f}, st_pos);
+    check(art_hits.size() == 1u && art_hits[0].target_peer_id == 2u && art_hits[0].damage > 100.0f, "Artillery Strike deals AoE damage within 7.5m");
 
     if (g_failures > 0) {
         std::cerr << g_failures << " test(s) failed.\n";

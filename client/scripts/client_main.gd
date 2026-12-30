@@ -18,6 +18,12 @@ var _movement_profile = null
 var _active_weapon = null
 var _fire_seed: int = 1
 var _current_preset: GraphicsSettings.QualityPreset = GraphicsSettings.QualityPreset.HIGH
+var _gunsmith_preset_idx: int = 0
+const GUNSMITH_PRESETS: Array[Dictionary] = [
+	{"name": "STANDARD", "weapon_id": 1, "optic": 0, "muzzle": 0, "barrel": 0, "underbarrel": 0, "magazine": 0},
+	{"name": "STEALTH SUPPRESSOR", "weapon_id": 1, "optic": 1, "muzzle": 1, "barrel": 2, "underbarrel": 1, "magazine": 2},
+	{"name": "TASK FORCE", "weapon_id": 1, "optic": 2, "muzzle": 3, "barrel": 1, "underbarrel": 1, "magazine": 1},
+]
 
 func _ready() -> void:
 	var world_env := _arena_visual.get_node_or_null("WorldEnvironment") as WorldEnvironment if _arena_visual else null
@@ -53,6 +59,8 @@ func _ready() -> void:
 		_net_client.handshake_rejected.connect(_on_handshake_rejected)
 
 func _process(_delta: float) -> void:
+	if _player and _hud:
+		_hud.set_local_transform(_player.global_position, _player.rotation.y)
 	if _net_client:
 		var render_tick := _net_client.get_render_server_tick()
 		for pid in _remote_players:
@@ -66,6 +74,49 @@ func _unhandled_input(event: InputEvent) -> void:
 			_profiling_overlay.toggle_overlay()
 		elif event.keycode == KEY_F5:
 			_cycle_graphics_preset()
+		elif event.keycode == KEY_G:
+			_cycle_gunsmith_preset()
+		elif event.keycode == KEY_1:
+			_activate_scorestreak(0)
+		elif event.keycode == KEY_2:
+			_activate_scorestreak(1)
+		elif event.keycode == KEY_3:
+			_activate_scorestreak(2)
+
+func _cycle_gunsmith_preset() -> void:
+	_gunsmith_preset_idx = (_gunsmith_preset_idx + 1) % GUNSMITH_PRESETS.size()
+	var preset: Dictionary = GUNSMITH_PRESETS[_gunsmith_preset_idx]
+	if _hud:
+		_hud.set_gunsmith_label("GUNSMITH: %s" % str(preset["name"]))
+	if _net_client:
+		_net_client.send_gunsmith_loadout(preset)
+	if _active_weapon != null and ClassDB.class_exists(&"EodDeterministicValidator"):
+		var base := ClassDB.instantiate(&"WeaponData")
+		var stats: Dictionary = EodDeterministicValidator.apply_gunsmith_loadout(base, preset)
+		_active_weapon.base_damage = float(stats["base_damage"])
+		_active_weapon.muzzle_velocity = float(stats["muzzle_velocity"])
+		_active_weapon.damage_falloff_start_m = float(stats["damage_falloff_start_m"])
+		_active_weapon.damage_falloff_end_m = float(stats["damage_falloff_end_m"])
+		_active_weapon.recoil_pitch_rad = float(stats["recoil_pitch_rad"])
+		_active_weapon.recoil_yaw_rad = float(stats["recoil_yaw_rad"])
+		_active_weapon.ads_spread_rad = float(stats["ads_spread_rad"])
+		_active_weapon.move_spread_penalty_rad = float(stats["move_spread_penalty_rad"])
+		_active_weapon.magazine_size = int(stats["magazine_size"])
+	print("[EOD Client] Gunsmith preset -> %s" % str(preset["name"]))
+
+func _activate_scorestreak(slot: int) -> void:
+	if not _net_client or not _player:
+		return
+	var target_pos := _player.global_position
+	var cam := _player.get_node_or_null("VisualPivot/CameraRig/CameraHeadPivot/WorldCamera") as Camera3D
+	if slot == 2 and cam:
+		# Artillery Strike targets where the player is aiming.
+		var space := cam.get_world_3d().direct_space_state
+		var fwd := -cam.global_transform.basis.z
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + fwd * 80.0, 1)
+		var hit := space.intersect_ray(q)
+		target_pos = hit["position"] if not hit.is_empty() else (cam.global_position + fwd * 25.0)
+	_net_client.request_scorestreak(slot, target_pos)
 
 func _cycle_graphics_preset() -> void:
 	_current_preset = ((int(_current_preset) + 1) % 4) as GraphicsSettings.QualityPreset
@@ -185,6 +236,19 @@ func ping_server(_client_time_msec: int) -> void:
 func pong_client(client_time_msec: int) -> void:
 	if _net_client:
 		_net_client.handle_pong(client_time_msec)
+
+@rpc("any_peer", "reliable")
+func submit_gunsmith_loadout(_weapon_id: int, _optic: int, _muzzle: int, _barrel: int, _underbarrel: int, _magazine: int) -> void:
+	pass
+
+@rpc("any_peer", "reliable")
+func request_activate_scorestreak(_streak_slot: int, _target_pos: Vector3) -> void:
+	pass
+
+@rpc("authority", "unreliable_ordered")
+func receive_mp_match_state(state: Dictionary) -> void:
+	if _hud:
+		_hud.set_mp_match_state(state)
 
 func _on_remote_snapshot_received(
 	peer_id: int,

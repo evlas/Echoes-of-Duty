@@ -11,7 +11,8 @@ var _rooms: Dictionary = {}              # room_id -> ServerRoomInstance
 var _peer_to_room: Dictionary = {}       # peer_id -> room_id
 var _authenticated_peers: Dictionary = {} # peer_id -> true
 var _default_weapon = null
-var _waves_enabled: bool = true
+var _game_mode: String = "domination"
+var _waves_enabled: bool = false
 
 func _ready() -> void:
 	if ClassDB.class_exists(&"WeaponData"):
@@ -24,8 +25,13 @@ func _ready() -> void:
 			port = int(arg.trim_prefix("--port="))
 		elif arg.begins_with("--map="):
 			map_name = arg.trim_prefix("--map=")
+		elif arg.begins_with("--mode="):
+			_game_mode = arg.trim_prefix("--mode=").to_lower()
+			_waves_enabled = (_game_mode == "waves")
 		elif arg.begins_with("--waves="):
-			_waves_enabled = arg.trim_prefix("--waves=").to_lower() != "false"
+			_waves_enabled = arg.trim_prefix("--waves=").to_lower() == "true"
+			if _waves_enabled:
+				_game_mode = "waves"
 
 	create_room(DEFAULT_ROOM_ID, map_name, 16)
 
@@ -47,6 +53,7 @@ func create_room(room_id: String, map_name: String, max_players: int = 16) -> bo
 		return false
 	var room := ServerRoomInstance.new()
 	room.name = "Room_%s" % room_id
+	room.game_mode = _game_mode
 	room.wave_mode_enabled = _waves_enabled
 	add_child(room)
 	if not room.setup_room(room_id, map_name, max_players):
@@ -55,6 +62,7 @@ func create_room(room_id: String, map_name: String, max_players: int = 16) -> bo
 	room.authoritative_hit.connect(_on_room_authoritative_hit)
 	room.snapshot_ready.connect(_on_room_snapshot_ready)
 	room.wave_status_changed.connect(_on_room_wave_status_changed)
+	room.mp_state_ready.connect(_on_room_mp_state_ready)
 	_rooms[room_id] = room
 	return true
 
@@ -205,6 +213,38 @@ func ping_server(client_time_msec: int) -> void:
 func pong_client(_client_time_msec: int) -> void:
 	pass
 
+@rpc("any_peer", "reliable")
+func submit_gunsmith_loadout(weapon_id: int, optic: int, muzzle: int, barrel: int, underbarrel: int, magazine: int) -> void:
+	var sender_id := multiplayer.get_remote_sender_id()
+	if not _authenticated_peers.has(sender_id):
+		return
+	var room := _get_peer_room(sender_id)
+	if room:
+		room.set_peer_gunsmith_loadout(sender_id, {
+			"weapon_id": weapon_id,
+			"optic": optic,
+			"muzzle": muzzle,
+			"barrel": barrel,
+			"underbarrel": underbarrel,
+			"magazine": magazine,
+		})
+
+@rpc("any_peer", "reliable")
+func request_activate_scorestreak(streak_slot: int, target_pos: Vector3) -> void:
+	var sender_id := multiplayer.get_remote_sender_id()
+	if not _authenticated_peers.has(sender_id):
+		return
+	var room := _get_peer_room(sender_id)
+	if room:
+		room.activate_peer_scorestreak(sender_id, streak_slot, target_pos)
+
+@rpc("authority", "unreliable_ordered")
+func receive_mp_match_state(_state: Dictionary) -> void:
+	pass
+
+func _on_room_mp_state_ready(_room_id: String, peer_id: int, state: Dictionary) -> void:
+	rpc_id(peer_id, "receive_mp_match_state", state)
+
 func _on_room_snapshot_ready(_room_id: String, server_tick: int, peer_ids: Array, entities: Array) -> void:
 	for pid in peer_ids:
 		rpc_id(int(pid), "receive_world_snapshot", server_tick, entities)
@@ -243,6 +283,7 @@ func _on_room_authoritative_hit(room_id: String, report: Dictionary) -> void:
 		flags |= 1
 	if bool(dmg.get("killed", false)):
 		flags |= 2
+		room.notify_mp_kill(shooter_id, target_id)
 	if bool(dmg.get("armor_broken", false)):
 		flags |= 4
 	if bool(report.get("is_wallbang", false)):

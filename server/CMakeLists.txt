@@ -18,6 +18,7 @@ add_library(eod_server_core STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/room_manager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/bot_ai.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/wave_director.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/mp_game_mode.cpp"
 )
 target_include_directories(eod_server_core
     PUBLIC

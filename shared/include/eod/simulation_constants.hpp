@@ -17,6 +17,12 @@ inline constexpr float kMaxPitchRad = 1.55334303f; // ~89 degrees
 inline constexpr float kPi = 3.14159265358979323846f;
 inline constexpr float kTwoPi = 6.28318530717958647692f;
 
+// Black Ops Cold War style Multiplayer defaults (applied by MP game modes;
+// PlayerStateSnapshot default hp remains 100.0f for core backward compatibility).
+inline constexpr float kBocwMaxHp = 150.0f;
+inline constexpr float kBocwHealthRegenDelaySec = 5.0f;
+inline constexpr float kBocwHealthRegenPerSec = 35.0f;
+
 // Validation / reconciliation tolerances.
 inline constexpr float kReconciliationPosTolerance = 0.05f;
 inline constexpr float kMaxAllowedSpeedTolerance = 1.05f;

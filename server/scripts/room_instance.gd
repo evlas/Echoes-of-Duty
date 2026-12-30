@@ -9,6 +9,7 @@ const SERVER_PLAYER_SCENE: PackedScene = preload("res://scenes/server_player.tsc
 signal authoritative_hit(room_id: String, report: Dictionary)
 signal snapshot_ready(room_id: String, server_tick: int, peer_ids: Array, entities: Array)
 signal wave_status_changed(room_id: String, peer_ids: Array, wave_number: int, phase: int, bots_remaining: int, countdown_sec: float)
+signal mp_state_ready(room_id: String, peer_id: int, state: Dictionary)
 
 var room_id: String = ""
 var map_name: String = ""
@@ -16,7 +17,8 @@ var map_version: int = 1
 var collision_checksum_hex: String = ""
 var max_players: int = 16
 var current_tick: int = 0
-var wave_mode_enabled: bool = true
+var game_mode: String = "domination" # "tdm", "domination", "hardpoint", "waves"
+var wave_mode_enabled: bool = false
 
 var _viewport: SubViewport
 var _world_root: Node3D
@@ -24,6 +26,7 @@ var _map_node: Node3D
 var _ballistics: ServerBallistics
 var _lag_comp: ServerLagCompensation
 var _wave_manager: ServerWaveManager
+var _mp_match: ServerMpMatchController
 var _default_bot_weapon = null
 var _players: Dictionary = {}
 
@@ -79,13 +82,25 @@ func setup_room(p_room_id: String, p_map_name: String, p_max_players: int = 16) 
 	_wave_manager.bot_fired_shot.connect(_on_bot_fired_shot)
 	_wave_manager.bot_melee_hit.connect(_on_bot_melee_hit)
 	_wave_manager.bot_killed.connect(_on_bot_killed)
+
+	if not wave_mode_enabled:
+		_mp_match = ServerMpMatchController.new()
+		_mp_match.name = "MpMatchController"
+		add_child(_mp_match)
+		_mp_match.initialize(game_mode, _map_node)
+		_mp_match.artillery_strike_triggered.connect(_on_artillery_strike)
 	return true
 
 func add_peer(peer_id: int) -> ServerPlayerController:
 	var player := SERVER_PLAYER_SCENE.instantiate() as ServerPlayerController
 	player.name = "Player_%d" % peer_id
 	player.peer_id = peer_id
-	player.position = Vector3(0.0, 0.0, -22.0 if _players.size() % 2 == 1 else 22.0)
+	var team := 1
+	if _mp_match:
+		team = _mp_match.register_player(peer_id)
+		player.team_id = team
+		player.set_max_hp(ServerMpMatchController.MAX_HP)
+	player.position = Vector3(0.0, 0.0, -22.0 if team == 2 else 22.0)
 	_world_root.add_child(player)
 	_players[peer_id] = player
 	if wave_mode_enabled and _wave_manager:
@@ -93,6 +108,8 @@ func add_peer(peer_id: int) -> ServerPlayerController:
 	return player
 
 func remove_peer(peer_id: int) -> void:
+	if _mp_match:
+		_mp_match.remove_player(peer_id)
 	if _players.has(peer_id):
 		var player: Node = _players[peer_id]
 		if is_instance_valid(player):
@@ -136,6 +153,22 @@ func _physics_process(delta: float) -> void:
 	if wave_mode_enabled and _wave_manager:
 		_wave_manager.step(delta, _players)
 
+	if _mp_match:
+		for pid in _players:
+			var p: ServerPlayerController = _players[pid]
+			if not is_instance_valid(p):
+				continue
+			if p.is_alive:
+				p.step_health_regen(delta, ServerMpMatchController.REGEN_DELAY_SEC, ServerMpMatchController.REGEN_PER_SEC)
+			else:
+				p._respawn_timer += delta
+				if p._respawn_timer >= 3.0:
+					p.respawn_at(Vector3(0.0, 0.0, -22.0 if p.team_id == 2 else 22.0))
+		_mp_match.step(delta, _players)
+		if (current_tick % 6) == 0:
+			for pid in _players:
+				mp_state_ready.emit(room_id, int(pid), _mp_match.build_state_for_peer(int(pid), _players))
+
 	var all_combatants := _collect_all_combatants()
 	if _lag_comp:
 		_lag_comp.record_tick(current_tick, all_combatants)
@@ -168,6 +201,8 @@ func _physics_process(delta: float) -> void:
 func process_lag_compensated_fire(shooter_id: int, fire_packet: Dictionary, weapon) -> void:
 	if not _ballistics or not _lag_comp:
 		return
+	if _mp_match:
+		_mp_match.on_player_fired(shooter_id, fire_packet["muzzle_origin"])
 	if _wave_manager:
 		_wave_manager.notify_sound_stimulus(fire_packet["muzzle_origin"], BotFsm.SoundType.GUNSHOT_LOUD, shooter_id)
 	var all_combatants := _collect_all_combatants()
@@ -217,6 +252,35 @@ func _on_bot_killed(bot_id: int) -> void:
 func _on_wave_status_changed(wave_number: int, phase: int, bots_remaining: int, countdown_sec: float) -> void:
 	if not _players.is_empty():
 		wave_status_changed.emit(room_id, _players.keys(), wave_number, phase, bots_remaining, countdown_sec)
+
+func set_peer_gunsmith_loadout(peer_id: int, loadout: Dictionary) -> void:
+	if _mp_match:
+		_mp_match.set_player_loadout(peer_id, loadout)
+
+func activate_peer_scorestreak(peer_id: int, slot: int, target_pos: Vector3) -> bool:
+	if _mp_match:
+		return _mp_match.activate_scorestreak(peer_id, slot, target_pos, _players)
+	return false
+
+func notify_mp_kill(killer_id: int, victim_id: int) -> void:
+	if _mp_match:
+		_mp_match.on_player_killed(killer_id, victim_id)
+
+func _on_artillery_strike(shooter_id: int, hits: Array) -> void:
+	for h in hits:
+		authoritative_hit.emit(room_id, {
+			"is_player": true,
+			"is_wallbang": false,
+			"shooter_id": shooter_id,
+			"target_id": int(h["target_id"]),
+			"hitbox_zone": 3,
+			"material": "flesh",
+			"position": h["pos"],
+			"normal": Vector3.UP,
+			"direction": Vector3.DOWN,
+			"distance": 0.0,
+			"damage_ratio": float(h["damage"]) / 28.0,
+		})
 
 func _on_ballistics_hit(report: Dictionary) -> void:
 	authoritative_hit.emit(room_id, report)

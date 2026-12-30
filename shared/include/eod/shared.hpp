@@ -3,6 +3,7 @@
 #include "eod/ballistics.hpp"
 #include "eod/character_controller.hpp"
 #include "eod/deterministic_sim.hpp"
+#include "eod/gunsmith.hpp"
 #include "eod/hitboxes.hpp"
 #include "eod/math_types.hpp"
 #include "eod/movement_profile.hpp"

@@ -617,6 +617,21 @@ void test_hybrid_ballistics_and_penetration() {
     check(hs_imp.impulse_magnitude > body_imp.impulse_magnitude, "Headshot ragdoll impulse > torso impulse");
     check(hs_imp.impulse_magnitude <= 22.0f && body_imp.impulse_magnitude >= 4.5f, "Ragdoll impulses safely clamped");
     check(hs_imp.linear_impulse.z < 0.0f, "Ragdoll impulse follows bullet direction");
+
+    // 7. BOCW constants & Gunsmith attachment modifiers
+    check(approx(kBocwMaxHp, 150.0f), "BOCW max HP is 150");
+    const WeaponDataConfig base_ar = WeaponDataConfig::make_assault_rifle();
+    const GunsmithLoadout stealth = GunsmithLoadout::make_stealth_preset();
+    const GunsmithLoadout task_force = GunsmithLoadout::make_task_force_preset();
+    const WeaponDataConfig stealth_ar = apply_gunsmith_loadout(base_ar, stealth);
+    const WeaponDataConfig tf_ar = apply_gunsmith_loadout(base_ar, task_force);
+
+    check(stealth.is_suppressed() && !task_force.is_suppressed(), "Suppressor flag matches loadout");
+    check(stealth_ar.recoil_pitch_rad < base_ar.recoil_pitch_rad && stealth_ar.recoil_yaw_rad < base_ar.recoil_yaw_rad,
+          "Field Agent Grip reduces recoil pitch & yaw");
+    check(tf_ar.base_damage > base_ar.base_damage && tf_ar.muzzle_velocity > base_ar.muzzle_velocity,
+          "Task Force barrel boosts damage & velocity");
+    check(tf_ar.magazine_size > base_ar.magazine_size, "ExtendedMag increases magazine capacity");
 }
 
 } // namespace

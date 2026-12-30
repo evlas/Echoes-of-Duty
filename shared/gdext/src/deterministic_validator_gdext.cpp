@@ -3,6 +3,7 @@
 #include "eod/ballistics.hpp"
 #include "eod/character_controller.hpp"
 #include "eod/deterministic_sim.hpp"
+#include "eod/gunsmith.hpp"
 
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -302,6 +303,7 @@ void EodDeterministicValidator::_bind_methods() {
     godot::ClassDB::bind_static_method("EodDeterministicValidator", godot::D_METHOD("validate_map_handshake", "client_pkt", "server_map_name", "server_checksum_hex", "server_map_version"), &EodDeterministicValidator::validate_map_handshake_gd);
     godot::ClassDB::bind_static_method("EodDeterministicValidator", godot::D_METHOD("encode_synthetic_entity_state", "state"), &EodDeterministicValidator::encode_synthetic_entity_state);
     godot::ClassDB::bind_static_method("EodDeterministicValidator", godot::D_METHOD("decode_synthetic_entity_state", "bytes"), &EodDeterministicValidator::decode_synthetic_entity_state);
+    godot::ClassDB::bind_static_method("EodDeterministicValidator", godot::D_METHOD("apply_gunsmith_loadout", "weapon", "loadout"), &EodDeterministicValidator::apply_gunsmith_loadout_gd);
 }
 
 godot::Dictionary EodDeterministicValidator::simulate_movement(
@@ -777,6 +779,36 @@ godot::Dictionary EodDeterministicValidator::decode_synthetic_entity_state(const
     d["stance"] = static_cast<int>(s.stance);
     d["entity_kind"] = static_cast<int>(s.entity_kind);
     d["flags"] = static_cast<int>(s.flags);
+    return d;
+}
+
+godot::Dictionary EodDeterministicValidator::apply_gunsmith_loadout_gd(
+    const godot::Ref<WeaponData>& weapon,
+    const godot::Dictionary& loadout
+) {
+    const WeaponDataConfig base = weapon.is_valid() ? weapon->to_config() : WeaponDataConfig::make_assault_rifle();
+    GunsmithLoadout l{};
+    l.weapon_id = static_cast<std::uint16_t>(variant_to_u32(loadout.get("weapon_id", static_cast<std::int64_t>(base.weapon_id))));
+    l.optic = static_cast<OpticAttachment>(static_cast<std::int64_t>(loadout.get("optic", 0)));
+    l.muzzle = static_cast<MuzzleAttachment>(static_cast<std::int64_t>(loadout.get("muzzle", 0)));
+    l.barrel = static_cast<BarrelAttachment>(static_cast<std::int64_t>(loadout.get("barrel", 0)));
+    l.underbarrel = static_cast<UnderbarrelAttachment>(static_cast<std::int64_t>(loadout.get("underbarrel", 0)));
+    l.magazine = static_cast<MagazineAttachment>(static_cast<std::int64_t>(loadout.get("magazine", 0)));
+
+    const WeaponDataConfig mod = apply_gunsmith_loadout(base, l);
+    godot::Dictionary d;
+    d["weapon_id"] = static_cast<int>(mod.weapon_id);
+    d["base_damage"] = mod.base_damage;
+    d["muzzle_velocity"] = mod.muzzle_velocity;
+    d["damage_falloff_start_m"] = mod.damage_falloff_start_m;
+    d["damage_falloff_end_m"] = mod.damage_falloff_end_m;
+    d["recoil_pitch_rad"] = mod.recoil_pitch_rad;
+    d["recoil_yaw_rad"] = mod.recoil_yaw_rad;
+    d["ads_spread_rad"] = mod.ads_spread_rad;
+    d["move_spread_penalty_rad"] = mod.move_spread_penalty_rad;
+    d["magazine_size"] = static_cast<int>(mod.magazine_size);
+    d["is_suppressed"] = l.is_suppressed();
+    d["ads_speed_multiplier"] = l.ads_speed_multiplier();
     return d;
 }
 

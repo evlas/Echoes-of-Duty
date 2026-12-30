@@ -17,9 +17,13 @@ const MANTLE_PROBE_DIST: float = 0.85
 @onready var _hitbox_rig: ServerHitboxRig = $HitboxRig
 
 var peer_id: int = 0
-var hp: float = 100.0
-var armor: float = 100.0
+var team_id: int = 1
+var max_hp: float = 150.0
+var hp: float = 150.0
+var armor: float = 0.0
 var is_alive: bool = true
+var time_since_damaged: float = 0.0
+var _respawn_timer: float = 0.0
 var _profile = null
 var _char_state: Dictionary = {}
 var _use_native: bool = false
@@ -93,9 +97,51 @@ func apply_and_validate_input(input_frame: Dictionary, claimed_snapshot: Diction
 func get_stance() -> int:
 	return int(_char_state.get("snapshot", {}).get("stance", 0))
 
+func set_max_hp(val: float) -> void:
+	max_hp = maxf(1.0, val)
+	hp = minf(hp, max_hp)
+	if is_alive:
+		hp = max_hp
+	var snap: Dictionary = _char_state.get("snapshot", {})
+	snap["hp"] = hp
+	_char_state["snapshot"] = snap
+
+func step_health_regen(delta: float, delay_sec: float = 5.0, rate_per_sec: float = 35.0) -> void:
+	if not is_alive or hp >= max_hp:
+		return
+	time_since_damaged += delta
+	if time_since_damaged >= delay_sec:
+		hp = minf(max_hp, hp + rate_per_sec * delta)
+		var snap: Dictionary = _char_state.get("snapshot", {})
+		snap["hp"] = hp
+		_char_state["snapshot"] = snap
+
+func respawn_at(spawn_pos: Vector3) -> void:
+	global_position = spawn_pos
+	velocity = Vector3.ZERO
+	hp = max_hp
+	armor = 0.0
+	is_alive = true
+	time_since_damaged = 0.0
+	_respawn_timer = 0.0
+	if _collision_shape:
+		_collision_shape.disabled = false
+	if _hitbox_rig:
+		_hitbox_rig.set_hitboxes_enabled(true)
+	collision_layer = 2
+	collision_mask = 3
+	var snap: Dictionary = _char_state.get("snapshot", {})
+	snap["position"] = spawn_pos
+	snap["velocity"] = Vector3.ZERO
+	snap["hp"] = hp
+	snap["armor"] = armor
+	snap["flags"] = int(snap.get("flags", 0)) | 8 # Set kAlive
+	_char_state["snapshot"] = snap
+
 func apply_authoritative_damage(dmg_result: Dictionary) -> void:
 	if not is_alive:
 		return
+	time_since_damaged = 0.0
 	hp = float(dmg_result.get("new_hp", hp))
 	armor = float(dmg_result.get("new_armor", armor))
 	var snap: Dictionary = _char_state.get("snapshot", {})

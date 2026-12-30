@@ -47,8 +47,9 @@ const RAGDOLL_SCENE: PackedScene = preload("res://scenes/tactical_ragdoll.tscn")
 @onready var _hitbox_rig: ClientHitboxRig = $HitboxRig
 @onready var _viewmodel_layer: CanvasLayer = $ViewmodelLayer
 
-var hp: float = 100.0
-var armor: float = 100.0
+var max_hp: float = 150.0
+var hp: float = 150.0
+var armor: float = 0.0
 var is_alive: bool = true
 
 # Profile mirror defaults (matches eod::MovementProfileData::make_tactical_default()).

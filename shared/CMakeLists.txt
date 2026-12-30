@@ -17,6 +17,7 @@ add_library(eod_shared_core STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ballistics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/deterministic_sim.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/character_controller.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gunsmith.cpp"
 )
 add_library(eod::shared_core ALIAS eod_shared_core)
 
@@ -26,6 +27,7 @@ add_library(eod_shared_core_obj OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ballistics.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/deterministic_sim.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/character_controller.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gunsmith.cpp"
 )
 add_library(eod::shared_core_obj ALIAS eod_shared_core_obj)
 
